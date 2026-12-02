@@ -65,6 +65,21 @@ void AEcoSortGameMode::BeginPlay()
 
 	// 3. Crear el HUD en pantalla
 	CrearHUD();
+
+	// 4. Mostrar pantalla de Intro si está configurada para este nivel
+	if (IntroWidgetClass)
+	{
+		if (APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0))
+		{
+			IntroWidgetInstancia = CreateWidget<UUserWidget>(PC, IntroWidgetClass);
+			if (IntroWidgetInstancia)
+			{
+				IntroWidgetInstancia->AddToViewport(20);
+				PC->SetShowMouseCursor(true);
+				PC->SetInputMode(FInputModeUIOnly());
+			}
+		}
+	}
 }
 
 void AEcoSortGameMode::CargarConfiguracionNivel()
@@ -213,5 +228,20 @@ void AEcoSortGameMode::ReiniciarNivelActual()
 		FString NombreMapaActual = World->GetMapName();
 		NombreMapaActual.RemoveFromStart(World->StreamingLevelsPrefix);
 		UGameplayStatics::OpenLevel(this, FName(*NombreMapaActual));
+	}
+}
+
+void AEcoSortGameMode::CerrarIntro()
+{
+	if (IntroWidgetInstancia)
+	{
+		IntroWidgetInstancia->RemoveFromParent();
+		IntroWidgetInstancia = nullptr;
+	}
+
+	if (APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0))
+	{
+		PC->SetShowMouseCursor(false);
+		PC->SetInputMode(FInputModeGameOnly());
 	}
 }

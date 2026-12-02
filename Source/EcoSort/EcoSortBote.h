@@ -9,6 +9,7 @@
 
 class UStaticMeshComponent;
 class UBoxComponent;
+class UTextRenderComponent;
 class AEcoSortResiduo;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDepositoResultado, AEcoSortBote*, Bote, bool, bEsCorrecto);
@@ -27,6 +28,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void OnConstruction(const FTransform& Transform) override;
 
 	/** Malla estática visual del bote de basura */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "EcoSort|Componentes")
@@ -36,15 +38,24 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "EcoSort|Componentes")
 	TObjectPtr<UBoxComponent> ZonaDeposito;
 
+	/** Letrero flotante sobre el bote que indica qué residuo recibe */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "EcoSort|Componentes")
+	TObjectPtr<UTextRenderComponent> TextoFlotante;
+
 	/** Tipos de residuo que este contenedor acepta */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EcoSort|Bote")
 	TArray<EEcoTipoResiduo> TiposAceptados;
 
-	/** Nombre descriptivo del contenedor (ej. "Contenedor Azul - Plásticos") */
+	/** Nombre descriptivo del contenedor (ej. "PLÁSTICO (PET)") */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EcoSort|Bote")
 	FText NombreContenedor;
 
+	/** Color del texto flotante sobre el bote */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EcoSort|Bote")
+	FColor ColorTextoFlotante;
+
 public:
+	virtual void Tick(float DeltaTime) override;
 	/** Evento despachado para reproducir efectos visuales o sonidos en Blueprints hijos */
 	UPROPERTY(BlueprintAssignable, Category = "EcoSort|Eventos")
 	FOnDepositoResultado OnDepositoResultado;

@@ -53,6 +53,14 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EcoSort|UI")
 	TSubclassOf<UUserWidget> DerrotaWidgetClass;
 
+	/** Clase del Widget de Intro/Bienvenida opcional al iniciar el nivel (WBP_Intro) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EcoSort|UI")
+	TSubclassOf<UUserWidget> IntroWidgetClass;
+
+	/** Instancia de la pantalla de Intro */
+	UPROPERTY(Transient)
+	TObjectPtr<UUserWidget> IntroWidgetInstancia;
+
 	/** Datos del nivel actual (se pueden editar directo en el Blueprint o leerse del DataTable) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EcoSort|Configuracion")
 	FEcoNivelConfig ConfigNivelActual;
@@ -95,6 +103,10 @@ public:
 	/** Reinicia el nivel actual */
 	UFUNCTION(BlueprintCallable, Category = "EcoSort|Flujo")
 	void ReiniciarNivelActual();
+
+	/** Cierra la pantalla de Intro (WBP_Intro) y devuelve el control al juego */
+	UFUNCTION(BlueprintCallable, Category = "EcoSort|Flujo")
+	void CerrarIntro();
 
 	/** Consulta la configuración del nivel actual */
 	UFUNCTION(BlueprintPure, Category = "EcoSort|Configuracion")
