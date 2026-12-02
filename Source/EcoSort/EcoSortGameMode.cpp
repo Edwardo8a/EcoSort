@@ -33,6 +33,13 @@ void AEcoSortGameMode::BeginPlay()
 
 	bJuegoTerminado = false;
 
+	// Devolver el control al juego (por si venimos de una pantalla de Victoria o Derrota)
+	if (APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0))
+	{
+		PC->SetShowMouseCursor(false);
+		PC->SetInputMode(FInputModeGameOnly());
+	}
+
 	// 1. Cargar datos del DataTable si está asignado
 	CargarConfiguracionNivel();
 
