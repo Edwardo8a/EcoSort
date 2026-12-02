@@ -53,8 +53,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EcoSort|UI")
 	TSubclassOf<UUserWidget> DerrotaWidgetClass;
 
-	/** Datos del nivel actual leídos del DataTable */
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "EcoSort|Configuracion")
+	/** Datos del nivel actual (se pueden editar directo en el Blueprint o leerse del DataTable) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EcoSort|Configuracion")
 	FEcoNivelConfig ConfigNivelActual;
 
 	/** Manejador del temporizador para el drenaje del río (Nivel 2) */

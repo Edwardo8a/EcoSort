@@ -51,7 +51,15 @@ def limpiar_nivel1():
         # -------------------------------------------------------------
         # 2. Residuos falsos decorativos (StaticMeshActor)
         # -------------------------------------------------------------
-        if "Residuos" in folder or label.startswith("Residuo_"):
+        if (
+            "Residuos" in folder
+            or label.startswith("Residuo_")
+            or label.startswith("Bolsa_")
+            or label.startswith("Caja_Carton_")
+            or label.startswith("Relieve_Hoja_")
+            or label.startswith("Relieve_Monticulo_")
+            or label.startswith("Pasto_")
+        ):
             # Solo borrar si es un StaticMeshActor simple y NO nuestros Blueprints interactuables
             if "BP_Residuo" not in clase and "EcoSortResiduo" not in clase:
                 actores_a_borrar.append(actor)
