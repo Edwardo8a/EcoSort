@@ -52,6 +52,9 @@ void AEcoSortResiduo::Soltar()
 
 	bEstaCargado = false;
 
+	// Volver visible por si estaba guardado oculto en el inventario/mochila
+	SetActorHiddenInGame(false);
+
 	// Desacoplar del personaje manteniendo la posición del mundo
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 

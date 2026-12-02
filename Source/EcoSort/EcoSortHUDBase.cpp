@@ -2,6 +2,8 @@
 
 #include "EcoSortHUDBase.h"
 #include "EcoSortGameState.h"
+#include "EcoSortInteractionComponent.h"
+#include "GameFramework/Pawn.h"
 
 void UEcoSortHUDBase::NativeConstruct()
 {
@@ -30,10 +32,30 @@ void UEcoSortHUDBase::NativeConstruct()
 		ActualizarNivelRio(EcoGameState->GetNivelRio());
 		ActualizarResiduos(EcoGameState->GetResiduosClasificados(), EcoGameState->GetMetaResiduos());
 	}
+
+	// 3. Suscribirse al inventario del jugador
+	if (APawn* Pawn = GetOwningPlayerPawn())
+	{
+		InteractionComponent = Pawn->FindComponentByClass<UEcoSortInteractionComponent>();
+		if (InteractionComponent)
+		{
+			InteractionComponent->OnInventarioCambiado.AddDynamic(this, &UEcoSortHUDBase::HandleInventarioCambiado);
+			ActualizarInventario(
+				InteractionComponent->GetTiposEnInventario(),
+				InteractionComponent->GetCapacidadInventario(),
+				InteractionComponent->GetTextoInventario()
+			);
+		}
+	}
 }
 
 void UEcoSortHUDBase::NativeDestruct()
 {
+	if (InteractionComponent)
+	{
+		InteractionComponent->OnInventarioCambiado.RemoveDynamic(this, &UEcoSortHUDBase::HandleInventarioCambiado);
+	}
+
 	if (EcoGameState)
 	{
 		EcoGameState->OnPuntosCambiados.RemoveDynamic(this, &UEcoSortHUDBase::HandlePuntosCambiados);
@@ -75,4 +97,9 @@ void UEcoSortHUDBase::HandleAciertoRegistrado(int32 PuntosGanados)
 void UEcoSortHUDBase::HandleErrorRegistrado(int32 PuntosPerdidos)
 {
 	MostrarFeedbackError(PuntosPerdidos);
+}
+
+void UEcoSortHUDBase::HandleInventarioCambiado(const TArray<EEcoTipoResiduo>& TiposEnInventario, int32 CapacidadMaxima, const FText& TextoResumen)
+{
+	ActualizarInventario(TiposEnInventario, CapacidadMaxima, TextoResumen);
 }

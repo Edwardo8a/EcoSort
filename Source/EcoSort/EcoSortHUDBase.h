@@ -4,9 +4,11 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "EcoSortTipos.h"
 #include "EcoSortHUDBase.generated.h"
 
 class AEcoSortGameState;
+class UEcoSortInteractionComponent;
 
 /**
  * Clase base C++ para el HUD de EcoSort.
@@ -27,6 +29,10 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "EcoSort|HUD")
 	TObjectPtr<AEcoSortGameState> EcoGameState;
 
+	/** Referencia en caché al componente de interacción/inventario del jugador */
+	UPROPERTY(BlueprintReadOnly, Category = "EcoSort|HUD")
+	TObjectPtr<UEcoSortInteractionComponent> InteractionComponent;
+
 	// --- Métodos puente internos conectados a los delegados ---
 	UFUNCTION()
 	void HandlePuntosCambiados(int32 NuevosPuntos);
@@ -45,6 +51,9 @@ protected:
 
 	UFUNCTION()
 	void HandleErrorRegistrado(int32 PuntosPerdidos);
+
+	UFUNCTION()
+	void HandleInventarioCambiado(const TArray<EEcoTipoResiduo>& TiposEnInventario, int32 CapacidadMaxima, const FText& TextoResumen);
 
 public:
 	// --- Eventos implementables en Blueprint para diseñar los gráficos en WBP_HUD ---
@@ -72,4 +81,8 @@ public:
 	/** Llamado al equivocarse de contenedor (muestra X roja y "-5") */
 	UFUNCTION(BlueprintImplementableEvent, Category = "EcoSort|HUD")
 	void MostrarFeedbackError(int32 PuntosPerdidos);
+
+	/** Llamado cuando cambia el inventario/mochila de Itzel */
+	UFUNCTION(BlueprintImplementableEvent, Category = "EcoSort|HUD")
+	void ActualizarInventario(const TArray<EEcoTipoResiduo>& TiposEnInventario, int32 CapacidadMaxima, const FText& TextoResumen);
 };

@@ -16,12 +16,14 @@ UEcoSortInteractionComponent::UEcoSortInteractionComponent()
 	RadioDeposito = 350.0f;      // Radio de entrega a botes
 	DistanciaApuntado = 1500.0f; // 15 metros para que el rayo desde la cámara llegue al suelo
 	NombreComponenteMano = FName(TEXT("Mano"));
-	ResiduoCargado = nullptr;
+	CapacidadInventario = 3;     // Itzel puede llevar hasta 3 residuos en su mochila
+	bOcultarAlGuardar = true;    // Oculta el objeto 3D para que no atraviese a Itzel
 }
 
 void UEcoSortInteractionComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	NotificarInventario();
 }
 
 USceneComponent* UEcoSortInteractionComponent::ObtenerComponenteMano() const
@@ -44,6 +46,75 @@ USceneComponent* UEcoSortInteractionComponent::ObtenerComponenteMano() const
 	}
 
 	return Propietario->GetRootComponent();
+}
+
+AEcoSortResiduo* UEcoSortInteractionComponent::GetResiduoCargado() const
+{
+	if (InventarioResiduos.Num() > 0)
+	{
+		return InventarioResiduos.Last();
+	}
+	return nullptr;
+}
+
+TArray<EEcoTipoResiduo> UEcoSortInteractionComponent::GetTiposEnInventario() const
+{
+	TArray<EEcoTipoResiduo> Tipos;
+	for (AEcoSortResiduo* Residuo : InventarioResiduos)
+	{
+		if (IsValid(Residuo))
+		{
+			Tipos.Add(Residuo->GetTipoResiduo());
+		}
+	}
+	return Tipos;
+}
+
+FText UEcoSortInteractionComponent::GetTextoInventario() const
+{
+	if (InventarioResiduos.Num() == 0)
+	{
+		return FText::FromString(FString::Printf(TEXT("Mochila (0/%d): Vacía"), CapacidadInventario));
+	}
+
+	TArray<FString> Nombres;
+	for (AEcoSortResiduo* Residuo : InventarioResiduos)
+	{
+		if (!IsValid(Residuo))
+		{
+			continue;
+		}
+
+		switch (Residuo->GetTipoResiduo())
+		{
+		case EEcoTipoResiduo::PET:
+			Nombres.Add(TEXT("PET (Azul)"));
+			break;
+		case EEcoTipoResiduo::Lata:
+			Nombres.Add(TEXT("Lata (Amarillo)"));
+			break;
+		case EEcoTipoResiduo::Papel:
+			Nombres.Add(TEXT("Papel (Rojo)"));
+			break;
+		case EEcoTipoResiduo::Neumatico:
+			Nombres.Add(TEXT("Neumático"));
+			break;
+		case EEcoTipoResiduo::Vidrio:
+			Nombres.Add(TEXT("Vidrio"));
+			break;
+		default:
+			Nombres.Add(TEXT("Residuo"));
+			break;
+		}
+	}
+
+	const FString Lista = FString::Join(Nombres, TEXT(" | "));
+	return FText::FromString(FString::Printf(TEXT("Mochila (%d/%d): %s"), InventarioResiduos.Num(), CapacidadInventario, *Lista));
+}
+
+void UEcoSortInteractionComponent::NotificarInventario() const
+{
+	OnInventarioCambiado.Broadcast(GetTiposEnInventario(), CapacidadInventario, GetTextoInventario());
 }
 
 AEcoSortResiduo* UEcoSortInteractionComponent::BuscarResiduoObjetivo() const
@@ -187,42 +258,82 @@ AEcoSortBote* UEcoSortInteractionComponent::BuscarBoteObjetivo() const
 
 bool UEcoSortInteractionComponent::TryInteract()
 {
+	// Limpiar referencias inválidas por si acaso
+	InventarioResiduos.RemoveAll([](AEcoSortResiduo* Item) { return !IsValid(Item); });
+
 	// -------------------------------------------------------------
-	// CASO 1: Ya llevamos un residuo en la mano
+	// CASO 1: Si estamos cerca/apuntando a un bote y llevamos residuos -> Depositar
 	// -------------------------------------------------------------
-	if (ResiduoCargado)
+	if (InventarioResiduos.Num() > 0)
 	{
-		// 1.1 Si apuntamos a un contenedor o estamos cerca de uno, depositar
 		AEcoSortBote* BoteObjetivo = BuscarBoteObjetivo();
 		if (BoteObjetivo)
 		{
-			BoteObjetivo->Depositar(ResiduoCargado);
-			ResiduoCargado = nullptr;
+			// Buscar primero un residuo en la mochila que sí corresponda a este bote
+			int32 IndiceADepositar = INDEX_NONE;
+			for (int32 i = 0; i < InventarioResiduos.Num(); ++i)
+			{
+				if (BoteObjetivo->AceptaTipo(InventarioResiduos[i]->GetTipoResiduo()))
+				{
+					IndiceADepositar = i;
+					break;
+				}
+			}
+
+			// Si ninguno coincide con el bote, depositar el último para registrar el error
+			if (IndiceADepositar == INDEX_NONE)
+			{
+				IndiceADepositar = InventarioResiduos.Num() - 1;
+			}
+
+			AEcoSortResiduo* ResiduoADepositar = InventarioResiduos[IndiceADepositar];
+			InventarioResiduos.RemoveAt(IndiceADepositar);
+
+			BoteObjetivo->Depositar(ResiduoADepositar);
+			NotificarInventario();
 			return true;
 		}
-
-		// 1.2 Si no hay contenedor enfocado ni cercano, soltar al suelo
-		ResiduoCargado->Soltar();
-		ResiduoCargado = nullptr;
-		return true;
 	}
 
 	// -------------------------------------------------------------
-	// CASO 2: Manos libres -> Buscar el residuo enfocado por la mira
+	// CASO 2: Si hay espacio en la mochila -> Recoger residuo del suelo
 	// -------------------------------------------------------------
-	AEcoSortResiduo* ResiduoObjetivo = BuscarResiduoObjetivo();
-	if (!ResiduoObjetivo)
+	if (InventarioResiduos.Num() < CapacidadInventario)
 	{
-		return false;
+		AEcoSortResiduo* ResiduoObjetivo = BuscarResiduoObjetivo();
+		if (ResiduoObjetivo)
+		{
+			USceneComponent* Mano = ObtenerComponenteMano();
+			if (!Mano)
+			{
+				return false;
+			}
+
+			ResiduoObjetivo->Recoger(Mano);
+			if (bOcultarAlGuardar)
+			{
+				ResiduoObjetivo->SetActorHiddenInGame(true);
+			}
+
+			InventarioResiduos.Add(ResiduoObjetivo);
+			NotificarInventario();
+			return true;
+		}
 	}
 
-	USceneComponent* Mano = ObtenerComponenteMano();
-	if (!Mano)
+	// -------------------------------------------------------------
+	// CASO 3: Mochila llena y sin bote cerca -> Soltar el último residuo
+	// -------------------------------------------------------------
+	if (InventarioResiduos.Num() >= CapacidadInventario)
 	{
-		return false;
+		AEcoSortResiduo* Ultimo = InventarioResiduos.Pop();
+		if (Ultimo)
+		{
+			Ultimo->Soltar();
+			NotificarInventario();
+			return true;
+		}
 	}
 
-	ResiduoObjetivo->Recoger(Mano);
-	ResiduoCargado = ResiduoObjetivo;
-	return true;
+	return false;
 }
